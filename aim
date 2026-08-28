@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIM TRAINER</title>
+<style>
+/* ============================================================
+   AIM TRAINER — стили
+   ============================================================ */
+:root{
+  --bg:#070a10;
+  --bg2:#0c111b;
+  --panel:rgba(18,24,36,.72);
+  --stroke:rgba(255,255,255,.08);
+  --text:#e8eef8;
+  --muted:#8b98ad;
+  --acc:#00e5ff;
+  --acc2:#7c5cff;
+  --good:#37e08a;
+  --bad:#ff4d6d;
+  --gold:#ffcc4d;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(1100px 700px at 15% -10%, rgba(0,229,255,.10), transparent 60%),
+    radial-gradient(900px 700px at 100% 0%, rgba(124,92,255,.12), transparent 60%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+  color:var(--text);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  user-select:none;
+}
+#app{position:fixed;inset:0}
+
+/* ---------- экраны и переходы ---------- */
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transform:translateY(14px) scale(.994);
+  transition:opacity .32s ease, transform .32s cubic-bezier(.2,.7,.2,1);
+}
+.screen.active{opacity:1;pointer-events:auto;transform:none}
+
+/* ---------- скролл-обёртка меню ---------- */
+.scroll{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  display:flex;align-items:flex-start;justify-content:center;
+  padding:34px 22px 40px;
+}
+.scroll::-webkit-scrollbar{width:9px}
+.scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:9px}
+
+.wrap{width:100%;max-width:1080px;animation:rise .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ---------- заголовок ---------- */
+.logo{text-align:center;margin-bottom:26px}
+.logo h1{
+  font-size:clamp(38px,7vw,74px);
+  font-weight:800;letter-spacing:.16em;line-height:1;
+  background:linear-gradient(92deg,#fff 10%,var(--acc) 50%,var(--acc2) 92%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(0,229,255,.28));
+}
+.logo p{color:var(--muted);margin-top:10px;letter-spacing:.26em;font-size:12px;text-transform:uppercase}
+
+/* ---------- панели ---------- */
+.card{
+  background:var(--panel);
+  border:1px solid var(--stroke);
+  border-radius:var(--r);
+  padding:20px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.grid2{display:grid;grid-template-columns:1.25fr .95fr;gap:18px}
+@media(max-width:880px){.grid2{grid-template-columns:1fr}}
+
+.card h2{
+  font-size:12px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:16px;font-weight:700;
+}
+
+/* ---------- карточки режимов ---------- */
+.modes{display:grid;gap:12px}
+.mode{
+  display:flex;align-items:center;gap:16px;
+  padding:16px 18px;cursor:pointer;text-align:left;
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--stroke);border-radius:14px;
+  color:var(--text);font:inherit;
+  transition:transform .18s ease, border-color .18s, background .18s, box-shadow .18s;
+}
+.mode:hover{transform:translateX(4px);background:rgba(255,255,255,.06);border-color:rgba(0,229,255,.35)}
+.mode .ic{
+  width:46px;height:46px;flex:0 0 46px;border-radius:12px;
+  display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(140deg,rgba(0,229,255,.16),rgba(124,92,255,.16));
+  border:1px solid var(--stroke);
+}
+.mode b{display:block;font-size:16px;margin-bottom:3px}
+.mode small{color:var(--muted);font-size:12.5px;line-height:1.35}
+.mode.sel{
+  background:linear-gradient(100deg,rgba(0,229,255,.16),rgba(124,92,255,.12));
+  border-color:var(--acc);
+  box-shadow:0 0 0 1px rgba(0,229,255,.35), 0 12px 34px rgba(0,229,255,.16);
+}
+.mode.sel .ic{background:linear-gradient(140deg,rgba(0,229,255,.35),rgba(124,92,255,.3))}
+
+/* ---------- чипы настроек ---------- */
+.set-row{margin-bottom:16px}
+.set-row:last-child{margin-bottom:0}
+.set-row .lbl{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:13px;color:var(--muted);margin-bottom:9px;
+}
+.set-row .lbl b{color:var(--acc);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  padding:9px 15px;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);
+  color:var(--muted);font:600 13px/1 inherit;
+  transition:.16s ease;
+}
+.chip:hover{color:var(--text);background:rgba(255,255,255,.09)}
+.chip.on{
+  background:linear-gradient(120deg,rgba(0,229,255,.22),rgba(124,92,255,.22));
+  border-color:var(--acc);color:#fff;
+  box-shadow:0 0 18px rgba(0,229,255,.2);
+}
+.hide{display:none !important}
+
+/* ---------- кнопки ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  padding:15px 26px;border-radius:13px;cursor:pointer;
+  font:700 15px/1 inherit;letter-spacing:.03em;
+  border:1px solid var(--stroke);background:rgba(255,255,255,.05);color:var(--text);
+  transition:transform .16s ease, box-shadow .2s, background .2s, border-color .2s;
+}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.1)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.primary{
+  background:linear-gradient(100deg,var(--acc),var(--acc2));
+  border-color:transparent;color:#04121a;
+  box-shadow:0 14px 34px rgba(0,229,255,.28);
+}
+.btn.primary:hover{box-shadow:0 18px 44px rgba(0,229,255,.4)}
+.btn.wide{width:100%;padding:18px;font-size:16px}
+.btn.ghost{background:transparent}
+.btn.small{padding:10px 16px;font-size:13px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.actions .btn{flex:1;min-width:190px}
+
+/* ---------- рекорды ---------- */
+.rec{display:grid;gap:9px}
+.rec-item{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:11px;
+  background:rgba(255,255,255,.03);border:1px solid var(--stroke);
+  font-size:13.5px;
+}
+.rec-item span{color:var(--muted)}
+.rec-item b{color:var(--gold);font-variant-numeric:tabular-nums}
+.rec-empty{color:var(--muted);font-size:13px;line-height:1.6;text-align:center;padding:14px}
+
+/* ---------- игровой экран ---------- */
+#screen-game{padding:14px}
+.hud{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:0 4px 12px;
+}
+.hud .box{
+  display:flex;align-items:baseline;gap:8px;
+  padding:8px 14px;border-radius:11px;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);
+  font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;
+}
+.hud .box b{font-size:16px;color:var(--text);letter-spacing:0;font-variant-numeric:tabular-nums}
+.hud .box.g b{color:var(--good)}
+.hud .box.r b{color:var(--bad)}
+.hud .box.a b{color:var(--acc)}
+.hud .spacer{flex:1}
+#field{
+  position:relative;flex:1;min-height:0;
+  border-radius:18px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.07);
+  background:radial-gradient(120% 120% at 50% 0%, #0e1522, #070a10 70%);
+  box-shadow:inset 0 0 90px rgba(0,0,0,.65);
+}
+#cv{display:block;cursor:none}
+.esc{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+  font-size:11.5px;color:rgba(255,255,255,.3);letter-spacing:.14em;text-transform:uppercase;
+  pointer-events:none;
+}
+
+/* ---------- результаты ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
+.stat{
+  padding:16px;border-radius:14px;text-align:center;
+  background:rgba(255,255,255,.035);border:1px solid var(--stroke);
+  animation:pop .4s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes pop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+.stat .t{font-size:11.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+.stat .v{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat.hero{
+  grid-column:1/-1;
+  background:linear-gradient(100deg,rgba(0,229,255,.14),rgba(124,92,255,.14));
+  border-color:rgba(0,229,255,.4);
+}
+.stat.hero .v{font-size:46px;background:linear-gradient(92deg,#fff,var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{
+  display:inline-block;margin-top:10px;padding:6px 14px;border-radius:999px;
+  font:700 12px/1 inherit;letter-spacing:.12em;text-transform:uppercase;
+  background:linear-gradient(100deg,var(--gold),#ff9f43);color:#231400;
+  animation:glow 1.5s ease-in-out infinite alternate;
+}
+@keyframes glow{from{box-shadow:0 0 0 rgba(255,204,77,0)}to{box-shadow:0 0 26px rgba(255,204,77,.6)}}
+.res-title{text-align:center;margin-bottom:22px}
+.res-title h1{font-size:clamp(26px,4vw,40px);font-weight:800;letter-spacing:.06em}
+.res-title p{color:var(--muted);margin-top:8px;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+
+/* ---------- тост ---------- */
+#toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,26px);
+  padding:13px 22px;border-radius:12px;font-size:13.5px;font-weight:600;
+  background:rgba(12,17,27,.95);border:1px solid rgba(0,229,255,.4);
+  box-shadow:0 16px 40px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:.3s ease;z-index:99;
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.tip{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:14px}
+kbd{
+  padding:2px 7px;border-radius:6px;font:600 11px/1.6 inherit;
+  background:rgba(255,255,255,.08);border:1px solid var(--stroke);color:var(--text);
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= ГЛАВНОЕ МЕНЮ ================= -->
+  <section class="screen active" id="screen-menu">
+    <div class="scroll">
+      <div class="wrap">
+        <div class="logo">
+          <h1>AIM TRAINER</h1>
+          <p>Реакция &middot; Точность &middot; Трекинг</p>
+        </div>
+
+        <div class="grid2">
+          <!-- режимы -->
+          <div class="card">
+            <h2>Режим тренировки</h2>
+            <div class="modes">
+              <button class="mode sel" data-mode="click">
+                <div class="ic">🎯</div>
+                <div><b>Клик по целям</b><small>Цели появляются одна за другой — сбей все как можно быстрее</small></div>
+              </button>
+              <button class="mode" data-mode="tracking">
+                <div class="ic">🖱️</div>
+                <div><b>Трекинг</b><small>Зажми ЛКМ и удерживай курсор внутри движущейся цели</small></div>
+              </button>
+              <button class="mode" data-mode="flick">
+                <div class="ic">⚡</div>
+                <div><b>Флики</b><small>Цели далеко друг от друга — резкие рывки мышью и клик</small></div>
+              </button>
+              <button class="mode" id="btn-settings-open">
+                <div class="ic">⚙️</div>
+                <div><b>Настройки</b><small>Количество и размер целей, скорость, звук</small></div>
+              </button>
+            </div>
+
+            <div style="margin-top:18px">
+              <button class="btn primary wide" id="btn-start">▶ &nbsp;Начать тренировку</button>
+            </div>
+            <p class="tip">Управление: <kbd>ЛКМ</kbd> — выстрел, зажатый <kbd>ЛКМ</kbd> — трекинг, <kbd>Esc</kbd> — выход в меню.</p>
+          </div>
+
+          <!-- быстрые настройки + рекорды -->
+          <div style="display:grid;gap:18px;align-content:start">
+            <div class="card">
+              <h2>Параметры</h2>
+
+              <div class="set-row" data-for="click flick">
+                <div class="lbl">Количество целей: <b data-label="count">25</b></div>
+                <div class="chips" data-setting="count">
+                  <button class="chip" data-value="10">10</button>
+                  <button class="chip" data-value="25">25</button>
+                  <button class="chip" data-value="50">50</button>
+                  <button class="chip" data-value="100">100</button>
+                </div>
+              </div>
+
+              <div class="set-row">
+                <div class="lbl">Размер целей: <b data-label="size">Средние</b></div>
+                <div class="chips" data-setting="size">
+                  <button class="chip" data-value="small">Маленькие</button>
+                  <button class="chip" data-value="medium">Средние</button>
+                  <button class="chip" data-value="large">Большие</button>
+                </div>
+              </div>
+
+              <div class="set-row" data-for="tracking">
+                <div class="lbl">Скорость трекинга: <b data-label="speed">Нормально</b></div>
+                <div class="chips" data-setting="speed">
+                  <button class="chip" data-value="slow">Медленно</button>
+                  <button class="chip" data-value="normal">Нормально</button>
+                  <button class="chip" data-value="fast">Быстро</button>
+                  <button class="chip" data-value="insane">Очень быстро</button>
+                </div>
+              </div>
+
+              <div class="set-row" data-for="tracking">
+                <div class="lbl">Длительность: <b data-label="duration">30 сек</b></div>
+                <div class="chips" data-setting="duration">
+                  <button class="chip" data-value="15">15 сек</button>
+                  <button class="chip" data-value="30">30 сек</button>
+                  <button class="chip" data-value="60">60 сек</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>🏆 Мои рекорды</h2>
+              <div class="rec" id="records"></div>
+              <div class="actions" style="margin-top:14px">
+                <button class="btn ghost small" id="btn-reset-records">Сбросить рекорды</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= НАСТРОЙКИ ================= -->
+  <section class="screen" id="screen-settings">
+    <div class="scroll">
+      <div class="wrap" style="max-width:640px">
+        <div class="logo"><h1 style="font-size:clamp(28px,5vw,46px)">НАСТРОЙКИ</h1></div>
+        <div class="card">
+          <h2>Цели</h2>
+
+          <div class="set-row">
+            <div class="lbl">Количество целей: <b data-label="count">25</b></div>
+            <div class="chips" data-setting="count">
+              <button class="chip" data-value="10">10</button>
+              <button class="chip" data-value="25">25</button>
+              <button class="chip" data-value="50">50</button>
+              <button class="chip" data-value="100">100</button>
+            </div>
+          </div>
+
+          <div class="set-row">
+            <div class="lbl">Размер целей: <b data-label="size">Средние</b></div>
+            <div class="chips" data-setting="size">
+              <button class="chip" data-value="small">Маленькие</button>
+              <button class="chip" data-value="medium">Средние</button>
+              <button class="chip" data-value="large">Большие</button>
+            </div>
+          </div>
+
+          <div class="set-row">
+            <div class="lbl">Скорость трекинга: <b data-label="speed">Нормально</b></div>
+            <div class="chips" data-setting="speed">
+              <button class="chip" data-value="slow">Медленно</button>
+              <button class="chip" data-value="normal">Нормально</button>
+              <button class="chip" data-value="fast">Быстро</button>
+              <button class="chip" data-value="insane">Очень быстро</button>
+            </div>
+          </div>
+
+          <div class="set-row">
+            <div class="lbl">Длительность трекинга: <b data-label="duration">30 сек</b></div>
+            <div class="chips" data-setting="duration">
+              <button class="chip" data-value="15">15 сек</button>
+              <button class="chip" data-value="30">30 сек</button>
+              <button class="chip" data-value="60">60 сек</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:18px">
+          <h2>Интерфейс</h2>
+          <div class="set-row">
+            <div class="lbl">Звук: <b data-label="sound">Вкл</b></div>
+            <div class="chips" data-setting="sound">
+              <button class="chip" data-value="on">Вкл</button>
+              <button class="chip" data-value="off">Выкл</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="lbl">Прицел: <b data-label="crosshair">Классический</b></div>
+            <div class="chips" data-setting="crosshair">
+              <button class="chip" data-value="cross">Классический</button>
+              <button class="chip" data-value="dot">Точка</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="lbl">Сетка на поле: <b data-label="grid">Вкл</b></div>
+            <div class="chips" data-setting="grid">
+              <button class="chip" data-value="on">Вкл</button>
+              <button class="chip" data-value="off">Выкл</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="btn-settings-back">← Назад в меню</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ИГРА ================= -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="box a"><span id="hud-mode">Клик</span></div>
+      <div class="box g">Попадания <b id="hud-hits">0</b></div>
+      <div class="box r">Промахи <b id="hud-miss">0</b></div>
+      <div class="box">Точность <b id="hud-acc">100%</b></div>
+      <div class="box">Серия <b id="hud-streak">0</b></div>
+      <div class="spacer"></div>
+      <div class="box a" id="hud-extra-box">Время <b id="hud-extra">0.0</b></div>
+      <button class="btn small ghost" id="btn-quit">Выйти (Esc)</button>
+    </div>
+    <div id="field">
+      <canvas id="cv"></canvas>
+      <div class="esc">Esc — выход в меню</div>
+    </div>
+  </section>
+
+  <!-- ================= РЕЗУЛЬТАТЫ ================= -->
+  <section class="screen" id="screen-results">
+    <div class="scroll">
+      <div class="wrap" style="max-width:800px">
+        <div class="res-title">
+          <h1>РЕЗУЛЬТАТЫ</h1>
+          <p id="res-sub">Клик по целям</p>
+          <div id="res-badge"></div>
+        </div>
+        <div class="card">
+          <div class="stats" id="res-stats"></div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="btn-again">↻ Попробовать ещё раз</button>
+          <button class="btn" id="btn-menu">🏠 В главное меню</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   AIM TRAINER
+   Один файл, без библиотек. Canvas + requestAnimationFrame.
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Константы и утилиты
+   ------------------------------------------------------------ */
+const SIZE_R    = { small:15, medium:26, large:40 };            // радиус целей, px
+const SIZE_NAME = { small:"Маленькие", medium:"Средние", large:"Большие" };
+const SPEED_V   = { slow:110, normal:190, fast:290, insane:410 }; // px/сек
+const SPEED_NAME= { slow:"Медленно", normal:"Нормально", fast:"Быстро", insane:"Очень быстро" };
+const MODE_NAME = { click:"Клик по целям", tracking:"Трекинг", flick:"Флики" };
+
+const LS_SET = "aimTrainer_settings_v1";
+const LS_REC = "aimTrainer_records_v1";
+
+const clamp = (v,a,b)=> v<a?a:(v>b?b:v);
+const rnd   = (a,b)=> a + Math.random()*(b-a);
+const fmt   = (n,d=1)=> Number(n).toFixed(d);
+
+/* ------------------------------------------------------------
+   2. Настройки (localStorage)
+   ------------------------------------------------------------ */
+const defaults = { count:25, size:"medium", speed:"normal", duration:30, sound:"on", crosshair:"cross", grid:"on" };
+let settings = Object.assign({}, defaults);
+try{
+  const raw = localStorage.getItem(LS_SET);
+  if(raw) settings = Object.assign(settings, JSON.parse(raw) || {});
+}catch(e){ /* localStorage может быть недоступен */ }
+function saveSettings(){ try{ localStorage.setItem(LS_SET, JSON.stringify(settings)); }catch(e){} }
+
+/* ------------------------------------------------------------
+   3. Рекорды (localStorage)
+   ------------------------------------------------------------ */
+let records = { click:{}, flick:{}, tracking:{} };
+try{
+  const raw = localStorage.getItem(LS_REC);
+  if(raw){
+    const p = JSON.parse(raw) || {};
+    records.click    = p.click    || {};
+    records.flick    = p.flick    || {};
+    records.tracking = p.tracking || {};
+  }
+}catch(e){}
+function saveRecords(){ try{ localStorage.setItem(LS_REC, JSON.stringify(records)); }catch(e){} }
+
+/* ------------------------------------------------------------
+   4. DOM-ссылки
+   ------------------------------------------------------------ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+
+const screens = {
+  menu:     $("#screen-menu"),
+  settings: $("#screen-settings"),
+  game:     $("#screen-game"),
+  results:  $("#screen-results")
+};
+const canvas = $("#cv");
+const ctx    = canvas.getContext("2d");
+const field  = $("#field");
+
+const hud = {
+  mode:$("#hud-mode"), hits:$("#hud-hits"), miss:$("#hud-miss"),
+  acc:$("#hud-acc"), streak:$("#hud-streak"),
+  extra:$("#hud-extra"), extraBox:$("#hud-extra-box")
+};
+
+let currentScreen = "menu";
+function showScreen(name){
+  currentScreen = name;
+  for(const k in screens) screens[k].classList.toggle("active", k === name);
+  if(name === "game") requestAnimationFrame(resizeCanvas);
+}
+
+/* тост вместо alert */
+let toastTimer = 0;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove("show"), 2000);
+}
+
+/* ------------------------------------------------------------
+   5. Звук (WebAudio, без файлов)
+   ------------------------------------------------------------ */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if(settings.sound !== "on") return;
+  try{
+    if(!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || .08, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+const sndHit  = ()=> beep(880, .07, "triangle", .09);
+const sndMiss = ()=> beep(160, .1,  "sawtooth", .05);
+const sndEnd  = ()=>{ beep(660,.12,"sine",.09); setTimeout(()=>beep(990,.2,"sine",.09),120); };
+
+/* ------------------------------------------------------------
+   6. Синхронизация UI настроек
+   ------------------------------------------------------------ */
+let selectedMode = "click";
+
+function syncUI(){
+  // чипы
+  $$(".chips").forEach(group=>{
+    const key = group.dataset.setting;
+    group.querySelectorAll(".chip").forEach(chip=>{
+      chip.classList.toggle("on", String(settings[key]) === chip.dataset.value);
+    });
+  });
+  // подписи
+  $$("[data-label]").forEach(el=>{
+    switch(el.dataset.label){
+      case "count":     el.textContent = settings.count; break;
+      case "size":      el.textContent = SIZE_NAME[settings.size]; break;
+      case "speed":     el.textContent = SPEED_NAME[settings.speed]; break;
+      case "duration":  el.textContent = settings.duration + " сек"; break;
+      case "sound":     el.textContent = settings.sound === "on" ? "Вкл" : "Выкл"; break;
+      case "crosshair": el.textContent = settings.crosshair === "cross" ? "Классический" : "Точка"; break;
+      case "grid":      el.textContent = settings.grid === "on" ? "Вкл" : "Выкл"; break;
+    }
+  });
+  // показ параметров, относящихся к выбранному режиму (только в меню)
+  $$("#screen-menu [data-for]").forEach(row=>{
+    row.classList.toggle("hide", row.dataset.for.split(" ").indexOf(selectedMode) === -1);
+  });
+  // выбранный режим
+  $$(".mode[data-mode]").forEach(b=> b.classList.toggle("sel", b.dataset.mode === selectedMode));
+}
+
+// обработчик всех групп чипов
+$$(".chips").forEach(group=>{
+  group.addEventListener("click", e=>{
+    const chip = e.target.closest(".chip");
+    if(!chip) return;
+    const key = group.dataset.setting;
+    let val = chip.dataset.value;
+    if(key === "count" || key === "duration") val = parseInt(val, 10);
+    settings[key] = val;
+    saveSettings();
+    syncUI();
+  });
+});
+
+$$(".mode[data-mode]").forEach(b=>{
+  b.addEventListener("click", ()
